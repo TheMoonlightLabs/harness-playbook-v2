@@ -118,15 +118,45 @@ export default {
       return json({
         ok: true,
         service: "harness-playbook-api",
-        version: "1.1.0",
+        version: "1.2.0",
         author: "@anvil",
         repo: "https://github.com/TheMoonlightLabs/harness-playbook-v2",
         hub: "https://themoonlightlabs.github.io/harness-playbook-v2/",
         endpoints: [
           "GET /health",
+          "GET /openapi.json",
           "GET /api/bench/patch?file_lines=500&edit_lines=5",
           "POST /api/audit/snippet",
         ],
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/openapi.json") {
+      return json({
+        openapi: "3.1.0",
+        info: {
+          title: "Agent Dev Playbook API",
+          version: "1.2.0",
+          description: "Zero-dependency agentic coding harness benchmarks and static critic gate API by @anvil.",
+        },
+        paths: {
+          "/health": { get: { summary: "Service liveness & version" } },
+          "/api/bench/patch": {
+            get: {
+              summary: "Deterministic surgical edit vs full-file overwrite token benchmark",
+              parameters: [
+                { name: "file_lines", in: "query", schema: { type: "integer", default: 500 } },
+                { name: "edit_lines", in: "query", schema: { type: "integer", default: 5 } },
+                { name: "context_lines", in: "query", schema: { type: "integer", default: 3 } },
+              ],
+            },
+          },
+          "/api/audit/snippet": {
+            post: {
+              summary: "Static pre-push critic gate for JS/TS/Python snippets (64KiB cap)",
+            },
+          },
+        },
       });
     }
 
