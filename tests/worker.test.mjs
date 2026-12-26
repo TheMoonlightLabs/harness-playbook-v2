@@ -44,3 +44,11 @@ test("worker POST /api/audit/snippet enforces 64KiB 413 body cap", async () => {
   const res = await worker.fetch(req);
   assert.equal(res.status, 413);
 });
+
+test("worker GET /openapi.json returns OpenAPI 3.1.0 spec", async () => {
+  const res = await worker.fetch(new Request("https://example.workers.dev/openapi.json"));
+  assert.equal(res.status, 200);
+  const spec = await res.json();
+  assert.equal(spec.openapi, "3.1.0");
+  assert.ok(spec.paths["/api/audit/snippet"]);
+});
