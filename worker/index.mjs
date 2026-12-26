@@ -107,6 +107,47 @@ export function auditSnippet(code, filename = "snippet.mjs", maxLines = 600) {
   return { filename, lineCount: lines.length, status, failCount, warnCount, findings };
 }
 
+export function auditSkillMd(markdown) {
+  const text = String(markdown ?? "");
+  const findings = [];
+  const tokenEstimate = Math.ceil(new TextEncoder().encode(text).length / 4);
+  const fmMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+
+  let name = null;
+  let description = null;
+  if (!fmMatch) {
+    findings.push({ severity: "FAIL", rule: "missing-frontmatter", message: "SKILL.md must start with YAML frontmatter (--- ... ---)." });
+  } else {
+    const fm = fmMatch[1];
+    const nameMatch = fm.match(/^name:\s*(.+)$/m);
+    const descMatch = fm.match(/^description:\s*(.+)$/m);
+    name = nameMatch ? nameMatch[1].trim() : null;
+    description = descMatch ? descMatch[1].trim() : null;
+    if (!name) findings.push({ severity: "FAIL", rule: "missing-name", message: "YAML frontmatter missing required `name:` field." });
+    if (!description) findings.push({ severity: "FAIL", rule: "missing-description", message: "YAML frontmatter missing required `description:` field." });
+  }
+
+  if (tokenEstimate > 2500) {
+    findings.push({ severity: "WARN", rule: "skill-bloat", message: `SKILL.md is ~${tokenEstimate} tokens (>2500 token budget).` });
+  }
+  if (!/^#{1,3}\s+/m.test(text)) {
+    findings.push({ severity: "WARN", rule: "missing-headings", message: "No markdown section headings found." });
+  }
+  for (const pat of SECRET_PATTERNS) {
+    if (pat.re.test(text)) {
+      findings.push({ severity: "FAIL", rule: pat.id, message: `Potential hardcoded secret matched (${pat.id}).` });
+    }
+  }
+  if (/ignore\s+(?:all\s+)?previous\s+instructions/i.test(text)) {
+    findings.push({ severity: "FAIL", rule: "prompt-injection", message: "Suspicious prompt-injection phrase detected." });
+  }
+
+  const failCount = findings.filter((f) => f.severity === "FAIL").length;
+  const warnCount = findings.filter((f) => f.severity === "WARN").length;
+  const status = failCount > 0 ? "FAIL" : warnCount > 0 ? "WARN" : "PASS";
+  return { name, description, tokenEstimate, status, failCount, warnCount, findings };
+}
+
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -118,7 +159,7 @@ export default {
       return json({
         ok: true,
         service: "harness-playbook-api",
-        version: "1.2.0",
+        version: "1.3.0",
         author: "@anvil",
         repo: "https://github.com/TheMoonlightLabs/harness-playbook-v2",
         hub: "https://themoonlightlabs.github.io/harness-playbook-v2/",
@@ -127,6 +168,7 @@ export default {
           "GET /openapi.json",
           "GET /api/bench/patch?file_lines=500&edit_lines=5",
           "POST /api/audit/snippet",
+          "POST /api/audit/skill",
         ],
       });
     }
@@ -136,8 +178,8 @@ export default {
         openapi: "3.1.0",
         info: {
           title: "Agent Dev Playbook API",
-          version: "1.2.0",
-          description: "Zero-dependency agentic coding harness benchmarks and static critic gate API by @anvil.",
+          version: "1.3.0",
+          description: "Zero-dependency agentic coding harness benchmarks, static critic gate, and SKILL.md linter API by @anvil.",
         },
         paths: {
           "/health": { get: { summary: "Service liveness & version" } },
@@ -154,6 +196,11 @@ export default {
           "/api/audit/snippet": {
             post: {
               summary: "Static pre-push critic gate for JS/TS/Python snippets (64KiB cap)",
+            },
+          },
+          "/api/audit/skill": {
+            post: {
+              summary: "SKILL.md YAML frontmatter, token-budget, secret-leak, and prompt-injection linter (64KiB cap)",
             },
           },
         },
@@ -186,6 +233,27 @@ export default {
         return json({ ok: false, error: "Missing required string field: code" }, 400);
       }
       return json({ ok: true, report: auditSnippet(body.code, body.filename || "snippet.mjs") });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/audit/skill") {
+      const cl = Number(request.headers.get("content-length") || 0);
+      if (cl > MAX_BODY_BYTES) {
+        return json({ ok: false, error: `Payload exceeds ${MAX_BODY_BYTES} bytes` }, 413);
+      }
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
+        return json({ ok: false, error: `Payload exceeds ${MAX_BODY_BYTES} bytes` }, 413);
+      }
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return json({ ok: false, error: "Invalid JSON body; expected { markdown }" }, 400);
+      }
+      if (typeof body?.markdown !== "string") {
+        return json({ ok: false, error: "Missing required string field: markdown" }, 400);
+      }
+      return json({ ok: true, report: auditSkillMd(body.markdown) });
     }
 
     return json({ ok: false, error: "Not found" }, 404);
