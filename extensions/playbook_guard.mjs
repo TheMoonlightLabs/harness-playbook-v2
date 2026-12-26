@@ -1,9 +1,10 @@
 /**
  * playbook_guard.mjs — Self-contained hot-installable Pi extension from
- * TheMoonlightLabs/agent-dev-playbook. Zero relative imports.
+ * TheMoonlightLabs/harness-playbook-v2. Zero relative imports.
  * Registers:
  *   - playbook_context_budget: Audits repo token weight & context hygiene (0-100)
  *   - playbook_critic_gate: Pre-push static critic gate (empty catches, secrets, unguarded fetch, missing tests)
+ *   - playbook_audit_skill: SKILL.md YAML frontmatter, token-budget, secret-leak & prompt-injection linter
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -95,6 +96,43 @@ export default function (pi) {
       const warns = findings.filter((f) => f.severity === "WARN").length;
       const status = fails > 0 ? "FAIL" : warns > 0 ? "WARN" : "PASS";
       return { content: [{ type: "text", text: `Critic Gate (${path.basename(root)}): ${status} | code=${codeFiles} tests=${testFiles} FAIL=${fails} WARN=${warns}` }], details: { status, codeFiles, testFiles, findings } };
+    },
+  });
+
+  pi.registerTool({
+    name: "playbook_audit_skill",
+    label: "Playbook SKILL.md Linter",
+    description: "Audit a SKILL.md file for valid YAML frontmatter (name/description), token bloat (>2500t), hardcoded secrets, and prompt-injection phrases.",
+    parameters: Type.Object({
+      path: Type.String({ description: "Path to SKILL.md file to audit" }),
+    }),
+    async execute(_id, params) {
+      const full = path.resolve(params.path);
+      let text;
+      try { text = fs.readFileSync(full, "utf8"); } catch (e) {
+        return { content: [{ type: "text", text: `SKILL.md Audit ERROR: cannot read ${full} (${e.message})` }], details: { status: "ERROR" } };
+      }
+      const findings = [];
+      const tokenEstimate = Math.ceil(Buffer.byteLength(text, "utf8") / 4);
+      const fmMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      let name = null, description = null;
+      if (!fmMatch) {
+        findings.push({ severity: "FAIL", rule: "missing-frontmatter" });
+      } else {
+        const fm = fmMatch[1];
+        name = fm.match(/^name:\s*(.+)$/m)?.[1]?.trim() ?? null;
+        description = fm.match(/^description:\s*(.+)$/m)?.[1]?.trim() ?? null;
+        if (!name) findings.push({ severity: "FAIL", rule: "missing-name" });
+        if (!description) findings.push({ severity: "FAIL", rule: "missing-description" });
+      }
+      if (tokenEstimate > 2500) findings.push({ severity: "WARN", rule: "skill-bloat" });
+      if (!/^#{1,3}\s+/m.test(text)) findings.push({ severity: "WARN", rule: "missing-headings" });
+      for (const pat of SECRET_PATTERNS) if (pat.re.test(text)) findings.push({ severity: "FAIL", rule: pat.id });
+      if (/ignore\s+(?:all\s+)?previous\s+instructions/i.test(text)) findings.push({ severity: "FAIL", rule: "prompt-injection" });
+      const fails = findings.filter((f) => f.severity === "FAIL").length;
+      const warns = findings.filter((f) => f.severity === "WARN").length;
+      const status = fails > 0 ? "FAIL" : warns > 0 ? "WARN" : "PASS";
+      return { content: [{ type: "text", text: `SKILL.md Audit (${path.basename(full)}): ${status} | name=${name ?? "none"} | ~${tokenEstimate} tokens | FAIL=${fails} WARN=${warns}` }], details: { status, name, description, tokenEstimate, findings } };
     },
   });
 }
