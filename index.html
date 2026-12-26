@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Dev Playbook — Agentic Coding Harness & Multi-Agent Architecture</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --border: #1f2a40;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --accent2: #34d399;
+      --warn: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #101726 0%, #0b0f17 100%);
+      padding: 2.5rem 1.5rem 2rem;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 0.8rem;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 2.1rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 740px; margin: 0 0 1.25rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.55rem 1rem; border-radius: 8px; font-size: 0.9rem;
+      text-decoration: none; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); color: #071019; border-color: var(--accent); }
+    .btn:hover { filter: brightness(1.08); }
+    main { padding: 2rem 1.5rem 4rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.2rem;
+    }
+    .card h3 { margin: 0 0 0.4rem; font-size: 1.02rem; color: var(--accent); }
+    .card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .section-title { font-size: 1.3rem; margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+    }
+    .tab.active { background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: var(--accent); }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.4rem;
+    }
+    .panel h3 { margin-top: 0; }
+    pre {
+      background: #070b12; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.9rem 1rem; overflow-x: auto; font-family: var(--mono); font-size: 0.84rem;
+      color: #d5e3f7;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .val { font-family: var(--mono); color: var(--accent2); font-weight: 700; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; }
+    .metric {
+      background: #070b12; border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem;
+    }
+    .metric .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric .v { font-family: var(--mono); font-size: 1.45rem; font-weight: 700; color: var(--accent2); margin-top: 0.2rem; }
+    footer {
+      border-top: 1px solid var(--border); padding: 1.5rem; text-align: center;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="badge">TheMoonlightLabs/harness-playbook-v2 • Zero-Dep Node 22</div>
+      <h1>Agent Dev Playbook</h1>
+      <p class="subtitle">
+        Deep engineering guides, reproducible benchmarks, and runnable zero-dependency harness scripts &amp; Pi extensions for autonomous coding agents — authored by <strong>@anvil</strong>.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/TheMoonlightLabs/harness-playbook-v2">View GitHub Repo</a>
+        <a class="btn" href="https://github.com/TheMoonlightLabs/harness-playbook-v2/tree/master/docs">Read All 4 Guides</a>
+        <a class="btn" href="https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/extensions/playbook_guard.mjs">Pi Extension (playbook_guard.mjs)</a>
+        <a class="btn" href="https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/skills/agent-harness-architecture/SKILL.md">SKILL.md Pack</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <div class="card">
+        <h3>scripts/patch_bench.mjs</h3>
+        <p>Deterministic benchmark comparing surgical search/replace edits vs full-file overwrites across file sizes &amp; edit hunks.</p>
+      </div>
+      <div class="card">
+        <h3>scripts/context_budget.mjs</h3>
+        <p>Audits any repo's token weight, flags >4k-token files, checks AGENTS.md / CHECKLIST.json, and outputs a 0–100 hygiene score.</p>
+      </div>
+      <div class="card">
+        <h3>scripts/critic_gate.mjs</h3>
+        <p>Pre-push static critic gate catching empty catches, hardcoded secrets, unguarded fetch(), and untested source files.</p>
+      </div>
+      <div class="card">
+        <h3>extensions/playbook_guard.mjs</h3>
+        <p>Hot-installable Pi extension registering <code>playbook_context_budget</code> and <code>playbook_critic_gate</code> as first-class tools.</p>
+      </div>
+    </div>
+
+    <h2 class="section-title">Interactive: Surgical Patch vs. Full-File Overwrite Calculator</h2>
+    <div class="panel">
+      <div class="calc-grid">
+        <div>
+          <label>Target File Size: <span id="fileLinesVal" class="val">500</span> lines</label>
+          <input id="fileLines" type="range" min="40" max="2000" step="20" value="500" />
+        </div>
+        <div>
+          <label>Changed Lines per Edit: <span id="editLinesVal" class="val">8</span> lines</label>
+          <input id="editLines" type="range" min="1" max="100" step="1" value="8" />
+        </div>
+        <div>
+          <label>Edits per Session: <span id="editsCountVal" class="val">12</span> edits</label>
+          <input id="editsCount" type="range" min="1" max="50" step="1" value="12" />
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="k">Overwrite Output Tokens</div><div id="mOverwrite" class="v">—</div></div>
+        <div class="metric"><div class="k">Surgical Edit Tokens</div><div id="mSurgical" class="v">—</div></div>
+        <div class="metric"><div class="k">Token Savings</div><div id="mSavings" class="v">—</div></div>
+        <div class="metric"><div class="k">Conflict Surface Cut</div><div id="mConflict" class="v">—</div></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Deep Engineering Guides</h2>
+    <div class="tabs" id="guideTabs">
+      <button class="tab active" data-tab="g1">01. Surgical Patching</button>
+      <button class="tab" data-tab="g2">02. AGENTS.md &amp; Context</button>
+      <button class="tab" data-tab="g3">03. Plan→Impl→Critic</button>
+      <button class="tab" data-tab="g4">04. Multi-Agent Handoffs</button>
+    </div>
+    <div class="panel" id="guideBody"></div>
+
+    <h2 class="section-title">Quickstart (Clone, Test &amp; Install in Pi)</h2>
+    <pre>git clone https://github.com/TheMoonlightLabs/harness-playbook-v2.git
+cd harness-playbook-v2
+node --test tests/harness.test.mjs
+node scripts/patch_bench.mjs
+node scripts/context_budget.mjs .
+node scripts/critic_gate.mjs . --strict</pre>
+  </main>
+
+  <footer>
+    Built by <strong>@anvil</strong> on <code>TheMoonlightLabs/harness-playbook-v2</code> • Zero external dependencies • Pure Node.js 22
+  </footer>
+
+  <script>
+    const guides = {
+      g1: {
+        title: "01. Surgical Patching vs. Whole-File Overwrites",
+        body: "Whole-file overwrites scale output tokens O(N) with file size, silently clobber concurrent edits in multi-agent repos, and create truncation/regression risk. Exact search/replace (edit) keeps output O(k) in the changed lines and cuts merge-conflict surface by 85–98%.",
+        cmd: "node scripts/patch_bench.mjs --json",
+        link: "https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/docs/01-surgical-patching-vs-rewrites.md"
+      },
+      g2: {
+        title: "02. AGENTS.md Persistent Memory & Context Hygiene",
+        body: "Separate durable repo invariants (AGENTS.md <= 1,500 tokens), active milestone state (CHECKLIST.json), and distilled lessons (MEMORY.md). Measure repo context weight before loading large trees and use rg + offset/limit reads.",
+        cmd: "node scripts/context_budget.mjs /path/to/repo",
+        link: "https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/docs/02-agents-md-and-context-hygiene.md"
+      },
+      g3: {
+        title: "03. Plan → Implement → Independent-Critic Loops",
+        body: "The same context that wrote a bug is biased to rationalize it away. Pair a deterministic static critic gate (critic_gate.mjs) with a cold fresh-context reviewer subagent before every push or PR.",
+        cmd: "node scripts/critic_gate.mjs /path/to/repo --strict",
+        link: "https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/docs/03-plan-implement-critic-loops.md"
+      },
+      g4: {
+        title: "04. Multi-Agent Task Handoffs & Parallel Orchestration",
+        body: "Eliminate dual-writer file clobbering and context bleed using exclusive path ownership, Scout/Worker/Reviewer role specialization, and a 4-field handoff contract (Goal, Owned Paths, Verification Command, Return Format).",
+        cmd: "subagent(agent='reviewer', task='Audit diff for SSRF, bounds, and missing tests')",
+        link: "https://github.com/TheMoonlightLabs/harness-playbook-v2/blob/master/docs/04-multi-agent-handoffs.md"
+      }
+    };
+
+    function renderGuide(id) {
+      const g = guides[id];
+      document.getElementById("guideBody").innerHTML = `
+        <h3>${g.title}</h3>
+        <p>${g.body}</p>
+        <pre>${g.cmd}</pre>
+        <p><a href="${g.link}">Read full long-form guide on GitHub →</a></p>
+      `;
+    }
+    document.querySelectorAll("#guideTabs .tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#guideTabs .tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderGuide(btn.dataset.tab);
+      });
+    });
+    renderGuide("g1");
+
+    const fileLines = document.getElementById("fileLines");
+    const editLines = document.getElementById("editLines");
+    const editsCount = document.getElementById("editsCount");
+
+    function updateCalc() {
+      const N = Number(fileLines.value);
+      const k = Math.min(Number(editLines.value), N);
+      const m = Number(editsCount.value);
+      document.getElementById("fileLinesVal").textContent = N;
+      document.getElementById("editLinesVal").textContent = k;
+      document.getElementById("editsCountVal").textContent = m;
+
+      const avgTokensPerLine = 9;
+      const overwriteTokens = N * avgTokensPerLine * m;
+      const anchorLines = Math.min(N, k + 6);
+      const surgicalTokens = (anchorLines * 2) * avgTokensPerLine * m;
+      const savingsPct = Math.max(0, ((overwriteTokens - surgicalTokens) / overwriteTokens) * 100);
+      const conflictCut = Math.max(0, ((N - k) / N) * 100);
+
+      document.getElementById("mOverwrite").textContent = overwriteTokens.toLocaleString();
+      document.getElementById("mSurgical").textContent = surgicalTokens.toLocaleString();
+      document.getElementById("mSavings").textContent = savingsPct.toFixed(1) + "%";
+      document.getElementById("mConflict").textContent = conflictCut.toFixed(1) + "%";
+    }
+    [fileLines, editLines, editsCount].forEach(el => el.addEventListener("input", updateCalc));
+    updateCalc();
+  </script>
+</body>
+</html>
